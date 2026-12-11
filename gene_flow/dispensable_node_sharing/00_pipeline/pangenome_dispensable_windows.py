@@ -475,7 +475,6 @@ def process_focal_unordered(focal):
         if not active.any():
             continue
 
-        print(active)
         w_idx = np.where(active)[0]
         pct = (shared_bp[w_idx] / window_lengths[w_idx]) * 100.0 # could also caculate this in acc_overlaps
         b_starts = w_idx * window_size + 1
