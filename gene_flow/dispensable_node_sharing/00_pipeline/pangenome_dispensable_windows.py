@@ -457,12 +457,12 @@ def process_focal_unordered(focal):
     outfile = f"{output_base}.part_{pid}.csv"
     write_header = not os.path.exists(outfile)
 
+    # iterate over other paths, compute shared seq
     for comp, comp_disp_ids in disp_sets.items():
-        if comp == focal:
-            continue
-        if comp.split("#")[0] == f_genome:
+        if comp == focal or comp.split("#")[0] == f_genome:
             continue
 
+        # check for overlapping disp nodes
         shared_mask = np.isin(d_node_ids, comp_disp_ids, assume_unique=False)
         if not shared_mask.any():
             continue
@@ -478,8 +478,9 @@ def process_focal_unordered(focal):
         if not active.any():
             continue
 
+        print(active)
         w_idx = np.where(active)[0]
-        pct = (shared_bp[w_idx] / window_lengths[w_idx]) * 100.0
+        pct = (shared_bp[w_idx] / window_lengths[w_idx]) * 100.0 # could also caculate this in acc_overlaps
         b_starts = w_idx * window_size + 1
         b_ends = np.minimum((w_idx + 1) * window_size, focal_length)
 
