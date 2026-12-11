@@ -80,6 +80,7 @@ def process_gfa_stream(file_path):
 
 def classify_nodes(paths, n_nodes):
     print("Classifying nodes...")
+    ## making genome & path indices
     genome_name_to_id = {}
     genome_map = {}
     for path_name in paths:
@@ -87,8 +88,8 @@ def classify_nodes(paths, n_nodes):
         if genome_name not in genome_name_to_id:
             genome_name_to_id[genome_name] = len(genome_name_to_id)
         genome_map[path_name] = genome_name_to_id[genome_name]
-
     n_genomes = len(genome_name_to_id)
+
     print(f"  Genomes detected : {n_genomes}")
     print(f"  Genome names     : {list(genome_name_to_id.keys())}")
 
