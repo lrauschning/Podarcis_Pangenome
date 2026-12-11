@@ -40,10 +40,8 @@ def process_gfa_stream(file_path):
     raw_lengths = {}
     with open(file_path) as f:
         for line in f:
-            if not line.strip():
-                continue
             parts = line.rstrip().split("\t")
-            if parts[0] != "S":
+            if not parts or parts[0] != "S":
                 continue
             raw_lengths[parts[1]] = len(parts[2])
 
@@ -57,10 +55,8 @@ def process_gfa_stream(file_path):
     paths = {}
     with open(file_path) as f:
         for line in f:
-            if not line.strip():
-                continue
             parts = line.rstrip().split("\t")
-            if parts[0] != "P":
+            if not parts or parts[0] != "P":
                 continue
             path_name = parts[1]
             node_names = [n.rstrip("+-") for n in parts[2].split(",")]
