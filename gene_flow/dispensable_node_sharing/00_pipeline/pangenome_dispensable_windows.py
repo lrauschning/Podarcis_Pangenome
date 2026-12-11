@@ -103,10 +103,12 @@ def classify_nodes(paths, n_nodes):
     dispensable = (node_genome_count > 1) & (node_genome_count < n_genomes)
     private = node_genome_count == 1
     core = node_genome_count == n_genomes
+    total_n = node_genome_count.size
 
-    print(f"  Core nodes        : {core.sum()}")
-    print(f"  Dispensable nodes : {dispensable.sum()}")
-    print(f"  Private nodes     : {private.sum()}")
+    print(f"  Core nodes        : {core.sum()} ({100*core.sum()/total_n:1.f} %)")
+    print(f"  Dispensable nodes : {dispensable.sum()} ({100*dispensable.sum()/total_n:1.f} %)")
+    print(f"  Private nodes     : {private.sum()} ({100*private.sum()/total_n:.1f} %)")
+    print(f"  Total nodes       : {total_n}")
     return dispensable
 
 
