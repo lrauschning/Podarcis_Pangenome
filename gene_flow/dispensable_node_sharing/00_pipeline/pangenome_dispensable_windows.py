@@ -33,6 +33,7 @@ import pandas as pd
 # GFA PARSING
 # =============================================================================
 
+
 def process_gfa_stream(file_path):
     print("Parsing GFA - pass 1: node lengths...")
     raw_lengths = {}
@@ -40,12 +41,12 @@ def process_gfa_stream(file_path):
         for line in f:
             if not line.strip():
                 continue
-            parts = line.rstrip().split('\t')
-            if parts[0] != 'S':
+            parts = line.rstrip().split("\t")
+            if parts[0] != "S":
                 continue
             raw_lengths[parts[1]] = len(parts[2])
 
-    node_index   = {name: i for i, name in enumerate(raw_lengths)}
+    node_index = {name: i for i, name in enumerate(raw_lengths)}
     node_lengths = np.zeros(len(node_index), dtype=np.int32)
     for name, length in raw_lengths.items():
         node_lengths[node_index[name]] = length
@@ -57,11 +58,11 @@ def process_gfa_stream(file_path):
         for line in f:
             if not line.strip():
                 continue
-            parts = line.rstrip().split('\t')
-            if parts[0] != 'P':
+            parts = line.rstrip().split("\t")
+            if parts[0] != "P":
                 continue
-            path_name  = parts[1]
-            node_names = [n.rstrip('+-') for n in parts[2].split(',')]
+            path_name = parts[1]
+            node_names = [n.rstrip("+-") for n in parts[2].split(",")]
             paths[path_name] = np.array(
                 [node_index[n] for n in node_names], dtype=np.int32
             )
@@ -69,8 +70,9 @@ def process_gfa_stream(file_path):
     print(f"  Nodes  : {len(node_index)}")
     print(f"  Paths  : {len(paths)}")
     print(f"  node_lengths array : {node_lengths.nbytes / 1e6:.1f} MB")
-    print(f"  path arrays total  : "
-          f"{sum(a.nbytes for a in paths.values()) / 1e6:.1f} MB")
+    print(
+        f"  path arrays total  : {sum(a.nbytes for a in paths.values()) / 1e6:.1f} MB"
+    )
     return node_lengths, node_index, paths
 
 
@@ -78,12 +80,13 @@ def process_gfa_stream(file_path):
 # NODE CLASSIFICATION
 # =============================================================================
 
+
 def classify_nodes(paths, n_nodes):
     print("Classifying nodes...")
     genome_name_to_id = {}
-    genome_map        = {}
+    genome_map = {}
     for path_name in paths:
-        genome_name = path_name.split('#')[0]
+        genome_name = path_name.split("#")[0]
         if genome_name not in genome_name_to_id:
             genome_name_to_id[genome_name] = len(genome_name_to_id)
         genome_map[path_name] = genome_name_to_id[genome_name]
@@ -104,8 +107,8 @@ def classify_nodes(paths, n_nodes):
         genome_node_sets[gid] = None
 
     dispensable = (node_genome_count > 1) & (node_genome_count < n_genomes)
-    private     = node_genome_count == 1
-    core        = node_genome_count == n_genomes
+    private = node_genome_count == 1
+    core = node_genome_count == n_genomes
 
     print(f"  Core nodes        : {core.sum()}")
     print(f"  Dispensable nodes : {dispensable.sum()}")
@@ -117,13 +120,14 @@ def classify_nodes(paths, n_nodes):
 # WINDOW ACCUMULATION
 # =============================================================================
 
+
 def accumulate_overlaps(starts, ends, n_windows, window_size):
     counts = np.zeros(n_windows, dtype=np.int64)
     if len(starts) == 0:
         return counts
 
     first_win = starts // window_size
-    last_win  = (ends - 1) // window_size
+    last_win = (ends - 1) // window_size
 
     for i in range(len(starts)):
         fw = int(first_win[i])
@@ -133,7 +137,7 @@ def accumulate_overlaps(starts, ends, n_windows, window_size):
         else:
             counts[fw] += (fw + 1) * window_size - starts[i]
             if lw - fw > 1:
-                counts[fw + 1: lw] += window_size
+                counts[fw + 1 : lw] += window_size
             counts[lw] += ends[i] - lw * window_size
     return counts
 
@@ -142,25 +146,26 @@ def accumulate_overlaps(starts, ends, n_windows, window_size):
 # POSITION COMPUTATION
 # =============================================================================
 
+
 def compute_disp_positions(nodes, node_lengths, disp_mask, chunk_size=500_000):
     """
     Compute genomic positions for dispensable nodes only.
     Gaps between consecutive dispensable nodes correctly reflect
     intervening core or private sequence.
     """
-    n_nodes      = len(nodes)
-    d_node_list  = []
+    n_nodes = len(nodes)
+    d_node_list = []
     d_start_list = []
-    d_end_list   = []
-    pos          = np.int64(0)
+    d_end_list = []
+    pos = np.int64(0)
 
     for chunk_start in range(0, n_nodes, chunk_size):
-        chunk_end    = min(chunk_start + chunk_size, n_nodes)
-        chunk_idx    = slice(chunk_start, chunk_end)
-        chunk_nodes  = nodes[chunk_idx]
-        chunk_lens   = node_lengths[chunk_nodes].astype(np.int64)
-        chunk_disp   = disp_mask[chunk_idx]
-        chunk_ends   = np.cumsum(chunk_lens) + pos
+        chunk_end = min(chunk_start + chunk_size, n_nodes)
+        chunk_idx = slice(chunk_start, chunk_end)
+        chunk_nodes = nodes[chunk_idx]
+        chunk_lens = node_lengths[chunk_nodes].astype(np.int64)
+        chunk_disp = disp_mask[chunk_idx]
+        chunk_ends = np.cumsum(chunk_lens) + pos
         chunk_starts = chunk_ends - chunk_lens
 
         if chunk_disp.any():
@@ -188,8 +193,8 @@ def compute_disp_positions(nodes, node_lengths, disp_mask, chunk_size=500_000):
 # BUILD ORDERED DISPENSABLE SEQUENCES
 # =============================================================================
 
-def build_ordered_disp_sequences(paths, node_lengths, dispensable,
-                                  chunk_size=500_000):
+
+def build_ordered_disp_sequences(paths, node_lengths, dispensable, chunk_size=500_000):
     print("Building ordered dispensable sequences...")
     disp_ordered = {}
     for path_name, nodes in paths.items():
@@ -197,15 +202,18 @@ def build_ordered_disp_sequences(paths, node_lengths, dispensable,
             nodes, node_lengths, dispensable[nodes], chunk_size
         )
         disp_ordered[path_name] = {
-            'node_ids' : node_ids,
-            'starts'   : starts,
-            'ends'     : ends,
-            'path_len' : path_len,
+            "node_ids": node_ids,
+            "starts": starts,
+            "ends": ends,
+            "path_len": path_len,
         }
-    total_mb = sum(
-        d['node_ids'].nbytes + d['starts'].nbytes + d['ends'].nbytes
-        for d in disp_ordered.values()
-    ) / 1e6
+    total_mb = (
+        sum(
+            d["node_ids"].nbytes + d["starts"].nbytes + d["ends"].nbytes
+            for d in disp_ordered.values()
+        )
+        / 1e6
+    )
     print(f"  disp_ordered total : {total_mb:.1f} MB")
     return disp_ordered
 
@@ -241,9 +249,16 @@ def build_ordered_disp_sequences(paths, node_lengths, dispensable,
 #           typically much smaller than n_focal
 # =============================================================================
 
-def find_colinear_blocks_with_repeats(focal_ids, focal_starts, focal_ends,
-                                       comp_ids,  comp_starts,  comp_ends,
-                                       min_block_size=2):
+
+def find_colinear_blocks_with_repeats(
+    focal_ids,
+    focal_starts,
+    focal_ends,
+    comp_ids,
+    comp_starts,
+    comp_ends,
+    min_block_size=2,
+):
     """
     Sparse co-linear block detection using inverted index.
 
@@ -264,8 +279,8 @@ def find_colinear_blocks_with_repeats(focal_ids, focal_starts, focal_ends,
     -------
     focal_mask : bool array over focal_ids
     """
-    n_focal    = len(focal_ids)
-    n_comp     = len(comp_ids)
+    n_focal = len(focal_ids)
+    n_comp = len(comp_ids)
     focal_mask = np.zeros(n_focal, dtype=bool)
 
     if n_focal == 0 or n_comp == 0:
@@ -273,15 +288,15 @@ def find_colinear_blocks_with_repeats(focal_ids, focal_starts, focal_ends,
 
     # Precompute focal adjacency once
     # focal_adj[fi] = True if no gap between focal node fi-1 and fi
-    focal_gaps     = np.empty(n_focal, dtype=np.int64)
-    focal_gaps[0]  = -1
+    focal_gaps = np.empty(n_focal, dtype=np.int64)
+    focal_gaps[0] = -1
     focal_gaps[1:] = focal_starts[1:] - focal_ends[:-1]
-    focal_adj      = (focal_gaps == 0)
+    focal_adj = focal_gaps == 0
 
     # Precompute comp adjacency once
-    comp_gaps      = np.empty(n_comp, dtype=np.int64)
-    comp_gaps[0]   = -1
-    comp_gaps[1:]  = comp_starts[1:] - comp_ends[:-1]
+    comp_gaps = np.empty(n_comp, dtype=np.int64)
+    comp_gaps[0] = -1
+    comp_gaps[1:] = comp_starts[1:] - comp_ends[:-1]
 
     # Build inverted index: node_id -> sorted list of focal positions
     # This lets us jump directly to matching focal positions for each ci
@@ -292,7 +307,7 @@ def find_colinear_blocks_with_repeats(focal_ids, focal_starts, focal_ends,
     # Best block tracking
     # best_len[fi]   = length of longest completed block ending at fi
     # best_start[fi] = start index of that block
-    best_len   = np.zeros(n_focal, dtype=np.int32)
+    best_len = np.zeros(n_focal, dtype=np.int32)
     best_start = np.arange(n_focal, dtype=np.int32)
 
     # Sparse active runs: fi -> run_length
@@ -301,7 +316,7 @@ def find_colinear_blocks_with_repeats(focal_ids, focal_starts, focal_ends,
     prev_runs = {}
 
     for ci in range(n_comp):
-        nid         = int(comp_ids[ci])
+        nid = int(comp_ids[ci])
         comp_adj_ci = bool(comp_gaps[ci] == 0)
 
         # Get focal positions matching this comp node
@@ -315,7 +330,7 @@ def find_colinear_blocks_with_repeats(focal_ids, focal_starts, focal_ends,
                     if run_len >= min_block_size:
                         fi_start = fi - run_len + 1
                         if run_len > int(best_len[fi]):
-                            best_len[fi]   = run_len
+                            best_len[fi] = run_len
                             best_start[fi] = fi_start
                 prev_runs = {}
             continue
@@ -324,8 +339,8 @@ def find_colinear_blocks_with_repeats(focal_ids, focal_starts, focal_ends,
         curr_runs = {}
 
         for fi in matching_fi:
-            prev_fi  = fi - 1
-            run_len  = prev_runs.get(prev_fi, 0)
+            prev_fi = fi - 1
+            run_len = prev_runs.get(prev_fi, 0)
 
             if run_len > 0 and bool(focal_adj[fi]) and comp_adj_ci:
                 # Extend existing run
@@ -344,7 +359,7 @@ def find_colinear_blocks_with_repeats(focal_ids, focal_starts, focal_ends,
                 if run_len >= min_block_size:
                     fi_start = fi - run_len + 1
                     if run_len > int(best_len[fi]):
-                        best_len[fi]   = run_len
+                        best_len[fi] = run_len
                         best_start[fi] = fi_start
 
         prev_runs = curr_runs
@@ -354,7 +369,7 @@ def find_colinear_blocks_with_repeats(focal_ids, focal_starts, focal_ends,
         if run_len >= min_block_size:
             fi_start = fi - run_len + 1
             if run_len > int(best_len[fi]):
-                best_len[fi]   = run_len
+                best_len[fi] = run_len
                 best_start[fi] = fi_start
 
     # Select non-overlapping blocks greedily by length descending
@@ -362,14 +377,14 @@ def find_colinear_blocks_with_repeats(focal_ids, focal_starts, focal_ends,
     if not valid.any():
         return focal_mask
 
-    valid_fi   = np.where(valid)[0]
+    valid_fi = np.where(valid)[0]
     sort_order = np.argsort(-best_len[valid_fi])
-    sorted_fi  = valid_fi[sort_order]
+    sorted_fi = valid_fi[sort_order]
 
     focal_used = np.zeros(n_focal, dtype=bool)
     for fi in sorted_fi:
-        length      = int(best_len[fi])
-        fi_start    = int(best_start[fi])
+        length = int(best_len[fi])
+        fi_start = int(best_start[fi])
         focal_range = slice(fi_start, fi_start + length)
         if focal_used[focal_range].any():
             continue
@@ -384,28 +399,29 @@ def find_colinear_blocks_with_repeats(focal_ids, focal_starts, focal_ends,
 # =============================================================================
 
 GLOBAL_NODE_LENGTHS = None
-GLOBAL_DISPENSABLE  = None
-GLOBAL_PATH_NODES   = None
-GLOBAL_DISP_SETS    = None
+GLOBAL_DISPENSABLE = None
+GLOBAL_PATH_NODES = None
+GLOBAL_DISP_SETS = None
 GLOBAL_DISP_ORDERED = None
-GLOBAL_WINDOW       = None
-GLOBAL_OUTPUT       = None
+GLOBAL_WINDOW = None
+GLOBAL_OUTPUT = None
 
 
 # =============================================================================
 # WORKER: UNORDERED MODE
 # =============================================================================
 
+
 def process_focal_unordered(focal):
     node_lengths = GLOBAL_NODE_LENGTHS
-    dispensable  = GLOBAL_DISPENSABLE
-    path_nodes   = GLOBAL_PATH_NODES
-    disp_sets    = GLOBAL_DISP_SETS
-    window_size  = GLOBAL_WINDOW
-    output_base  = GLOBAL_OUTPUT
+    dispensable = GLOBAL_DISPENSABLE
+    path_nodes = GLOBAL_PATH_NODES
+    disp_sets = GLOBAL_DISP_SETS
+    window_size = GLOBAL_WINDOW
+    output_base = GLOBAL_OUTPUT
 
-    f_genome = focal.split('#')[0]
-    nodes    = path_nodes[focal]
+    f_genome = focal.split("#")[0]
+    nodes = path_nodes[focal]
 
     disp_mask = dispensable[nodes]
     if not disp_mask.any():
@@ -416,19 +432,19 @@ def process_focal_unordered(focal):
     )
 
     n_windows = (focal_length - 1) // window_size + 1
-    focal_bp  = accumulate_overlaps(d_starts, d_ends, n_windows, window_size)
+    focal_bp = accumulate_overlaps(d_starts, d_ends, n_windows, window_size)
 
-    window_lengths     = np.full(n_windows, window_size, dtype=np.int64)
+    window_lengths = np.full(n_windows, window_size, dtype=np.int64)
     window_lengths[-1] = focal_length - (n_windows - 1) * window_size
 
-    pid          = current_process().pid
-    outfile      = f"{output_base}.part_{pid}.csv"
+    pid = current_process().pid
+    outfile = f"{output_base}.part_{pid}.csv"
     write_header = not os.path.exists(outfile)
 
     for comp, comp_disp_ids in disp_sets.items():
         if comp == focal:
             continue
-        if comp.split('#')[0] == f_genome:
+        if comp.split("#")[0] == f_genome:
             continue
 
         shared_mask = np.isin(d_node_ids, comp_disp_ids, assume_unique=False)
@@ -446,22 +462,24 @@ def process_focal_unordered(focal):
         if not active.any():
             continue
 
-        w_idx    = np.where(active)[0]
-        pct      = (shared_bp[w_idx] / window_lengths[w_idx]) * 100.0
+        w_idx = np.where(active)[0]
+        pct = (shared_bp[w_idx] / window_lengths[w_idx]) * 100.0
         b_starts = w_idx * window_size + 1
-        b_ends   = np.minimum((w_idx + 1) * window_size, focal_length)
+        b_ends = np.minimum((w_idx + 1) * window_size, focal_length)
 
-        df = pd.DataFrame({
-            "Chromosome_Window_Start" : b_starts,
-            "Chromosome_Window_End"   : b_ends,
-            "Focal_Path"              : focal,
-            "Compared_Path"           : comp,
-            "Shared_pct"              : pct,
-            "Shared_bp"               : shared_bp[w_idx],
-            "Focal_disp_bp"           : focal_bp[w_idx],
-            "Window_length_bp"        : window_lengths[w_idx],
-        })
-        df.to_csv(outfile, mode='a', header=write_header, index=False)
+        df = pd.DataFrame(
+            {
+                "Chromosome_Window_Start": b_starts,
+                "Chromosome_Window_End": b_ends,
+                "Focal_Path": focal,
+                "Compared_Path": comp,
+                "Shared_pct": pct,
+                "Shared_bp": shared_bp[w_idx],
+                "Focal_disp_bp": focal_bp[w_idx],
+                "Window_length_bp": window_lengths[w_idx],
+            }
+        )
+        df.to_csv(outfile, mode="a", header=write_header, index=False)
         write_header = False
 
 
@@ -470,45 +488,44 @@ def process_focal_unordered(focal):
 # One task per (focal, comp) pair - memory released after each comparison
 # =============================================================================
 
+
 def process_focal_comp_pair(args):
     """
     Process a single focal vs comp comparison.
     One task = one pair = memory fully released after each call.
     """
-    focal, comp  = args
+    focal, comp = args
     disp_ordered = GLOBAL_DISP_ORDERED
-    window_size  = GLOBAL_WINDOW
-    output_base  = GLOBAL_OUTPUT
+    window_size = GLOBAL_WINDOW
+    output_base = GLOBAL_OUTPUT
 
     focal_data = disp_ordered[focal]
-    comp_data  = disp_ordered[comp]
+    comp_data = disp_ordered[comp]
 
-    if len(focal_data['node_ids']) == 0:
+    if len(focal_data["node_ids"]) == 0:
         return
-    if len(comp_data['node_ids']) == 0:
+    if len(comp_data["node_ids"]) == 0:
         return
 
-    focal_ids    = focal_data['node_ids']
-    focal_starts = focal_data['starts']
-    focal_ends   = focal_data['ends']
-    focal_length = focal_data['path_len']
+    focal_ids = focal_data["node_ids"]
+    focal_starts = focal_data["starts"]
+    focal_ends = focal_data["ends"]
+    focal_length = focal_data["path_len"]
 
     n_windows = (focal_length - 1) // window_size + 1
 
-    focal_bp = accumulate_overlaps(
-        focal_starts, focal_ends, n_windows, window_size
-    )
+    focal_bp = accumulate_overlaps(focal_starts, focal_ends, n_windows, window_size)
 
-    window_lengths     = np.full(n_windows, window_size, dtype=np.int64)
+    window_lengths = np.full(n_windows, window_size, dtype=np.int64)
     window_lengths[-1] = focal_length - (n_windows - 1) * window_size
 
     colinear_mask = find_colinear_blocks_with_repeats(
         focal_ids,
         focal_starts,
         focal_ends,
-        comp_data['node_ids'],
-        comp_data['starts'],
-        comp_data['ends'],
+        comp_data["node_ids"],
+        comp_data["starts"],
+        comp_data["ends"],
     )
 
     if not colinear_mask.any():
@@ -525,62 +542,63 @@ def process_focal_comp_pair(args):
     if not active.any():
         return
 
-    w_idx    = np.where(active)[0]
-    pct      = (shared_bp[w_idx] / window_lengths[w_idx]) * 100.0
+    w_idx = np.where(active)[0]
+    pct = (shared_bp[w_idx] / window_lengths[w_idx]) * 100.0
     b_starts = w_idx * window_size + 1
-    b_ends   = np.minimum((w_idx + 1) * window_size, focal_length)
+    b_ends = np.minimum((w_idx + 1) * window_size, focal_length)
 
-    pid          = current_process().pid
-    outfile      = f"{output_base}.part_{pid}.csv"
+    pid = current_process().pid
+    outfile = f"{output_base}.part_{pid}.csv"
     write_header = not os.path.exists(outfile)
 
-    df = pd.DataFrame({
-        "Chromosome_Window_Start" : b_starts,
-        "Chromosome_Window_End"   : b_ends,
-        "Focal_Path"              : focal,
-        "Compared_Path"           : comp,
-        "Shared_pct"              : pct,
-        "Shared_bp"               : shared_bp[w_idx],
-        "Focal_disp_bp"           : focal_bp[w_idx],
-        "Window_length_bp"        : window_lengths[w_idx],
-    })
-    df.to_csv(outfile, mode='a', header=write_header, index=False)
+    df = pd.DataFrame(
+        {
+            "Chromosome_Window_Start": b_starts,
+            "Chromosome_Window_End": b_ends,
+            "Focal_Path": focal,
+            "Compared_Path": comp,
+            "Shared_pct": pct,
+            "Shared_bp": shared_bp[w_idx],
+            "Focal_disp_bp": focal_bp[w_idx],
+            "Window_length_bp": window_lengths[w_idx],
+        }
+    )
+    df.to_csv(outfile, mode="a", header=write_header, index=False)
 
 
 # =============================================================================
 # MAIN CALCULATION DISPATCHER
 # =============================================================================
 
-def calculate(paths, node_lengths, dispensable, window_size, output,
-              n_workers, colinear=False):
+
+def calculate(
+    paths, node_lengths, dispensable, window_size, output, n_workers, colinear=False
+):
     global GLOBAL_NODE_LENGTHS, GLOBAL_DISPENSABLE, GLOBAL_PATH_NODES
     global GLOBAL_DISP_SETS, GLOBAL_DISP_ORDERED, GLOBAL_WINDOW, GLOBAL_OUTPUT
 
     GLOBAL_NODE_LENGTHS = node_lengths
-    GLOBAL_DISPENSABLE  = dispensable
-    GLOBAL_PATH_NODES   = paths
-    GLOBAL_WINDOW       = window_size
-    GLOBAL_OUTPUT       = output
+    GLOBAL_DISPENSABLE = dispensable
+    GLOBAL_PATH_NODES = paths
+    GLOBAL_WINDOW = window_size
+    GLOBAL_OUTPUT = output
 
     import multiprocessing
-    ctx = multiprocessing.get_context('fork')
+
+    ctx = multiprocessing.get_context("fork")
 
     if colinear:
-        disp_ordered        = build_ordered_disp_sequences(
-            paths, node_lengths, dispensable
-        )
+        disp_ordered = build_ordered_disp_sequences(paths, node_lengths, dispensable)
         GLOBAL_DISP_ORDERED = disp_ordered
 
         path_list = list(paths.keys())
         pairs = [
             (focal, comp)
             for focal in path_list
-            for comp  in path_list
-            if focal != comp
-            and focal.split('#')[0] != comp.split('#')[0]
+            for comp in path_list
+            if focal != comp and focal.split("#")[0] != comp.split("#")[0]
         ]
-        print(f"Mode: co-linear  |  workers: {n_workers}  "
-              f"|  pairs: {len(pairs)}")
+        print(f"Mode: co-linear  |  workers: {n_workers}  |  pairs: {len(pairs)}")
 
         pool = ctx.Pool(processes=n_workers)
         try:
@@ -594,11 +612,11 @@ def calculate(paths, node_lengths, dispensable, window_size, output,
 
     else:
         print("Building dispensable ID sets (unordered mode)...")
-        disp_sets     = {}
+        disp_sets = {}
         total_disp_mb = 0
         for p, nodes in paths.items():
-            d              = np.unique(nodes[dispensable[nodes]]).astype(np.int32)
-            disp_sets[p]   = d
+            d = np.unique(nodes[dispensable[nodes]]).astype(np.int32)
+            disp_sets[p] = d
             total_disp_mb += d.nbytes
         print(f"  disp_sets total : {total_disp_mb / 1e6:.1f} MB")
         GLOBAL_DISP_SETS = disp_sets
@@ -621,6 +639,7 @@ def calculate(paths, node_lengths, dispensable, window_size, output,
 # ENTRY POINT
 # =============================================================================
 
+
 def main():
     parser = argparse.ArgumentParser(
         description=(
@@ -628,9 +647,9 @@ def main():
             "in sliding windows."
         )
     )
-    parser.add_argument("-i", "--input",   required=True, metavar="GFA")
-    parser.add_argument("-w", "--window",  required=True, type=int, metavar="BP")
-    parser.add_argument("-o", "--output",  default="output.csv", metavar="CSV")
+    parser.add_argument("-i", "--input", required=True, metavar="GFA")
+    parser.add_argument("-w", "--window", required=True, type=int, metavar="BP")
+    parser.add_argument("-o", "--output", default="output.csv", metavar="CSV")
     parser.add_argument("-t", "--threads", default=4, type=int, metavar="N")
     parser.add_argument(
         "--colinear",
@@ -653,8 +672,12 @@ def main():
     node_lengths, node_index, paths = process_gfa_stream(args.input)
     dispensable = classify_nodes(paths, len(node_lengths))
     calculate(
-        paths, node_lengths, dispensable,
-        args.window, args.output, args.threads,
+        paths,
+        node_lengths,
+        dispensable,
+        args.window,
+        args.output,
+        args.threads,
         colinear=args.colinear,
     )
 
