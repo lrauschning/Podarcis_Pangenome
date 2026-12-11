@@ -22,6 +22,7 @@ Usage:
 
 import argparse
 import os
+import multiprocessing
 from collections import defaultdict
 from multiprocessing import current_process
 
@@ -582,8 +583,6 @@ def calculate(
     GLOBAL_PATH_NODES = paths
     GLOBAL_WINDOW = window_size
     GLOBAL_OUTPUT = output
-
-    import multiprocessing
 
     ctx = multiprocessing.get_context("fork")
 
