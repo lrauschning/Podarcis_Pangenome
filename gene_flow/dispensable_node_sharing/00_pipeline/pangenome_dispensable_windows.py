@@ -129,18 +129,21 @@ def get_dispensable_nodes(paths, n_nodes):
 # =============================================================================
 
 
+## computes length of (disposable) nodes found within each window.
+## as nodes don't overlap, this is at max the window length
 def accumulate_overlaps(starts, ends, n_windows, window_size):
     counts = np.zeros(n_windows, dtype=np.int64)
     if len(starts) == 0:
         return counts
 
+    # find start & end of each interval
     first_win = starts // window_size
     last_win = (ends - 1) // window_size
 
     for i in range(len(starts)):
         fw = int(first_win[i])
         lw = int(last_win[i])
-        if fw == lw:
+        if fw == lw: # in a single window, likely hot path
             counts[fw] += ends[i] - starts[i]
         else:
             counts[fw] += (fw + 1) * window_size - starts[i]
@@ -155,13 +158,13 @@ def accumulate_overlaps(starts, ends, n_windows, window_size):
 # =============================================================================
 
 
-def compute_disp_positions(nodes, node_lengths, disp_mask, chunk_size=500_000):
+def compute_disp_positions(path_nodes, node_lengths, disp_mask, chunk_size=500_000):
     """
     Compute genomic positions for dispensable nodes only.
     Gaps between consecutive dispensable nodes correctly reflect
     intervening core or private sequence.
     """
-    n_nodes = len(nodes)
+    n_nodes = len(path_nodes)
     d_node_list = []
     d_start_list = []
     d_end_list = []
@@ -172,7 +175,7 @@ def compute_disp_positions(nodes, node_lengths, disp_mask, chunk_size=500_000):
         # compute positions for all nodes
         chunk_end = min(chunk_start + chunk_size, n_nodes)
         chunk_idx = slice(chunk_start, chunk_end)
-        chunk_nodes = nodes[chunk_idx]
+        chunk_nodes = path_nodes[chunk_idx]
         chunk_lens = node_lengths[chunk_nodes].astype(np.int64)
         chunk_disp = disp_mask[chunk_idx]
         chunk_ends = np.cumsum(chunk_lens) + pos
