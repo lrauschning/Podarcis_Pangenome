@@ -109,6 +109,14 @@ def get_dispensable_nodes(paths, n_nodes):
     print(f"  Dispensable nodes : {dispensable.sum()} ({100*dispensable.sum()/total_n:1.f} %)")
     print(f"  Private nodes     : {private.sum()} ({100*private.sum()/total_n:.1f} %)")
     print(f"  Total nodes       : {total_n}")
+
+    # numbers TBD, placeholder values
+    if core.sum() < 10:
+        print("WARN: Very few core nodes! Check if your graph was built correctly, and there is a P line for every genome!")
+    if dispensable.sum() < 50:
+        print("WARN: Few dispensable nodes! This may limit statistical power. Check if your graph was built correctly.")
+    if private.sum() < 10:
+        print("WARN: Very few private nodes! Check if your graph was built correctly.")
     return dispensable
 
 
