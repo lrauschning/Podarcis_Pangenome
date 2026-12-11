@@ -93,16 +93,12 @@ def classify_nodes(paths, n_nodes):
     print(f"  Genomes detected : {n_genomes}")
     print(f"  Genome names     : {list(genome_name_to_id.keys())}")
 
-    genome_node_sets = [set() for _ in range(n_genomes)]
-    for path_name, node_ids in paths.items():
-        gid = genome_map[path_name]
-        genome_node_sets[gid].update(node_ids.tolist())
-
     node_genome_count = np.zeros(n_nodes, dtype=np.int16)
-    for gid in range(n_genomes):
-        ids = np.array(list(genome_node_sets[gid]), dtype=np.int32)
+    for path_name, node_ids in paths.items():
+        #NOTE: will double-count nodes if a genome has multiple overlapping paths
+        # np.unique catches circular paths, which don't seem to be invalid in the GFA1 spec
+        ids = np.array(np.unique(node_ids), dtype=np.int32)
         node_genome_count[ids] += 1
-        genome_node_sets[gid] = None
 
     dispensable = (node_genome_count > 1) & (node_genome_count < n_genomes)
     private = node_genome_count == 1
