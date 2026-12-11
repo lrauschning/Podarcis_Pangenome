@@ -223,14 +223,11 @@ def build_ordered_disp_sequences(paths, node_lengths, dispensable, chunk_size=50
             "ends": ends,
             "path_len": path_len,
         }
-    total_mb = (
-        sum(
+    total_mem = sum(
             d["node_ids"].nbytes + d["starts"].nbytes + d["ends"].nbytes
             for d in disp_ordered.values()
         )
-        / 1e6
-    )
-    print(f"  disp_ordered total : {total_mb:.1f} MB")
+    print(f"  disp_ordered total : {total_mem/1e6:.1f} MB")
     return disp_ordered
 
 
