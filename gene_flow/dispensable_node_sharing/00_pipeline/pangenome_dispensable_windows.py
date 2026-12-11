@@ -166,8 +166,10 @@ def compute_disp_positions(nodes, node_lengths, disp_mask, chunk_size=500_000):
     d_start_list = []
     d_end_list = []
     pos = np.int64(0)
-
+    
+    ## iterate over nodes, incrementing positions
     for chunk_start in range(0, n_nodes, chunk_size):
+        # compute positions for all nodes
         chunk_end = min(chunk_start + chunk_size, n_nodes)
         chunk_idx = slice(chunk_start, chunk_end)
         chunk_nodes = nodes[chunk_idx]
@@ -175,11 +177,14 @@ def compute_disp_positions(nodes, node_lengths, disp_mask, chunk_size=500_000):
         chunk_disp = disp_mask[chunk_idx]
         chunk_ends = np.cumsum(chunk_lens) + pos
         chunk_starts = chunk_ends - chunk_lens
-
+        
+        # select dispensable nodes for returning
         if chunk_disp.any():
             d_node_list.append(chunk_nodes[chunk_disp])
             d_start_list.append(chunk_starts[chunk_disp])
             d_end_list.append(chunk_ends[chunk_disp])
+
+        # chunk ends wtih last node
         pos = chunk_ends[-1]
 
     if not d_node_list:
