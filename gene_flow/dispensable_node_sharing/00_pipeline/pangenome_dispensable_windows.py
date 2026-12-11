@@ -29,6 +29,8 @@ from multiprocessing import current_process
 import numpy as np
 import pandas as pd
 
+CTX = multiprocessing.get_context("fork")
+
 
 # =============================================================================
 # GFA PARSING
@@ -587,8 +589,6 @@ def calculate(
     GLOBAL_WINDOW = window_size
     GLOBAL_OUTPUT = output
 
-    ctx = multiprocessing.get_context("fork")
-
     if colinear:
         disp_ordered = build_ordered_disp_sequences(paths, node_lengths, dispensable)
         GLOBAL_DISP_ORDERED = disp_ordered
@@ -602,7 +602,7 @@ def calculate(
         ]
         print(f"Mode: co-linear  |  workers: {n_workers}  |  pairs: {len(pairs)}")
 
-        pool = ctx.Pool(processes=n_workers)
+        pool = CTX.Pool(processes=n_workers)
         try:
             for i, _ in enumerate(
                 pool.imap_unordered(process_focal_comp_pair, pairs), 1
@@ -626,7 +626,7 @@ def calculate(
         path_list = list(paths.keys())
         print(f"Mode: unordered  |  workers: {n_workers}")
 
-        pool = ctx.Pool(processes=n_workers)
+        pool = CTX.Pool(processes=n_workers)
         try:
             for i, _ in enumerate(
                 pool.imap_unordered(process_focal_unordered, path_list), 1
