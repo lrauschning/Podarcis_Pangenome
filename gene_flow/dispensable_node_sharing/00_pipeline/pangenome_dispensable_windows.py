@@ -78,7 +78,7 @@ def process_gfa_stream(file_path):
 # =============================================================================
 
 
-def classify_nodes(paths, n_nodes):
+def get_dispensable_nodes(paths, n_nodes):
     print("Classifying nodes...")
     ## making genome & path indices
     genome_name_to_id = {}
@@ -664,7 +664,7 @@ def main():
     args = parser.parse_args()
 
     node_lengths, node_index, paths = process_gfa_stream(args.input)
-    dispensable = classify_nodes(paths, len(node_lengths))
+    dispensable = get_dispensable_nodes(paths, len(node_lengths))
     calculate(
         paths,
         node_lengths,
